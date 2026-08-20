@@ -88,8 +88,10 @@ def _pixel_table(path, max_per_image=MAX_PER_IMAGE, seed=RANDOM_SEED):
     re_ = np.maximum(b05[rows, cols], 0.0)
     nir = np.maximum(b08[rows, cols], 0.0)
 
-    ndvi = np.clip(_safe_ratio(nir - r, nir + r), -1, 1)
-    ndwi = np.clip(_safe_ratio(g - nir, g + nir), -1, 1)
+    # Where both bands are 0 (very dark water) the ratio is undefined; treat it
+    # as 0 (no spectral contrast) so the dataset has no missing values.
+    ndvi = np.nan_to_num(np.clip(_safe_ratio(nir - r, nir + r), -1, 1), nan=0.0)
+    ndwi = np.nan_to_num(np.clip(_safe_ratio(g - nir, g + nir), -1, 1), nan=0.0)
     signal = (r + re_) >= SIGNAL_MIN
     ndci = np.clip(np.where(signal, _safe_ratio(re_ - r, re_ + r), -1.0), -1, 1)
     chla = np.maximum(826.57 * ndci**3 - 176.43 * ndci**2 + 19 * ndci + 4.071, 0.0)
