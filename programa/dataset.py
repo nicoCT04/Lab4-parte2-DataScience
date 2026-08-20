@@ -135,14 +135,18 @@ def add_target(df, threshold=HIGH_CHLA):
 
 
 # --- Ej 3: predictor selection ---------------------------------------------
-# Variables in the construction chain of the response (chla -> NDCI) are
-# excluded to avoid leakage. Raw bands are kept (intermediate leakage choice,
-# justified in the notebook). 'chla' is the source of the target; 'NDCI'
-# defines chla directly.
+# Every variable in the construction chain of the target is excluded to avoid
+# leakage, direct or indirect:
+#   chla   -> defines the target (chla > 30)
+#   NDCI   -> defines chla
+#   B04,B05-> build NDCI
+#   NDVI   -> embeds B04, so it still carries the target's construction signal
+# Keeping any of them lets the model reconstruct the target (ROC-AUC ~ 1.0).
+# The leakage-free predictors below use only bands/indices outside that chain.
 TARGET = "high_bloom"
-LEAKAGE = ["chla", "NDCI"]
+LEAKAGE = ["chla", "NDCI", "B04", "B05", "NDVI"]
 ID_COLS = ["lake", "date", "row", "col", "x_utm", "y_utm", "lon", "lat"]
-SPECTRAL = ["B03", "B04", "B05", "B08", "NDVI", "NDWI"]
+SPECTRAL = ["B03", "B08", "NDWI"]
 SPATIAL = ["month"]
 PREDICTORS = SPECTRAL + SPATIAL
 
