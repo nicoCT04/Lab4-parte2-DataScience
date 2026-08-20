@@ -1,0 +1,16 @@
+# Data (Part I rasters, ~440 MB — not versioned)
+data/
+*.tif
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Generated dataset / heavy outputs
+outputs/dataset.csv
+outputs/*.parquet
+
+# OS
+.DS_Store
