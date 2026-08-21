@@ -23,7 +23,9 @@ a este.
 
 ```
 programa/dataset.py   # raster -> tabla, limpieza, target, predictores
-lab4_parte2.ipynb     # notebook entregable (Ejercicios 1-4)
+programa/models.py    # división 70/30, modelos y ajuste de hiperparámetros
+programa/evaluation.py # evaluación, validación, SHAP y mapas predictivos
+lab4_parte2.ipynb     # notebook entregable (Ejercicios 1-10)
 outputs/              # figuras y tablas generadas
 requirements.txt
 ```
@@ -37,7 +39,7 @@ python programa/dataset.py          # prueba rápida del pipeline
 jupyter lab lab4_parte2.ipynb       # notebook con el análisis
 ```
 
-## Avance (Ejercicios 1-3)
+## Contenido
 
 1. **Preparación del dataset** — construcción tabular a nivel de píxel, limpieza
    (NoData, nubes, no-agua), conteos, tipos y % de faltantes, EDA.
@@ -45,3 +47,12 @@ jupyter lab lab4_parte2.ipynb       # notebook con el análisis
    partir de clorofila-a, con umbral justificado en bibliografía.
 3. **Predictores** — selección de variables evitando fuga (leakage) de las
    variables usadas para construir la respuesta.
+4. **Modelos** — Regresión Logística, Random Forest y Gradient Boosting con
+   división común 70/30 y ajuste de hiperparámetros.
+5. **Evaluación** — métricas completas, matrices de confusión y selección por F2.
+6. **Validación espacial y temporal** — bloques UTM de 1 km con GroupKFold y
+   prueba sobre las tres fechas más recientes de cada lago.
+7. **Generalización entre lagos** — entrenamiento y evaluación cruzada.
+8. **Explicabilidad** — importancia por permutación y SHAP.
+9. **Mapas predictivos** — probabilidades, comparación con la Parte I y errores.
+10. **Conclusiones** — utilidad, limitaciones y datos adicionales necesarios.

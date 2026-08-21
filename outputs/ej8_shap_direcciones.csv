@@ -1,0 +1,5 @@
+feature,mean_abs_shap,value_shap_correlation,high_values_effect
+month,0.08806832277103498,0.04985140799853254,aumentan probabilidad
+B03,0.08387521144187271,-0.3558705298402751,reducen probabilidad
+NDWI,0.06031985833752184,-0.6827046769550427,reducen probabilidad
+B08,0.059834989991611624,0.33123151013353413,aumentan probabilidad

@@ -16,11 +16,13 @@ The index formulas are the same ones used in Part I (programa/indices.py):
 
 from pathlib import Path
 import re
+import zlib
 
 import numpy as np
 import pandas as pd
 import rasterio
 from rasterio.warp import transform as warp_transform
+from scipy import ndimage
 
 # --- Raster layout (matches Part I) ----------------------------------------
 BAND_INDEX = {"B03": 1, "B04": 2, "B05": 3, "B08": 4, "SCL": 5}
@@ -61,7 +63,26 @@ def list_images(data_dir=None):
     return sorted(data_dir.glob("*.tif"))
 
 
-def _pixel_table(path, max_per_image=MAX_PER_IMAGE, seed=RANDOM_SEED):
+def _lake_masks(paths):
+    """Largest persistent water component per lake, excluding nearby ponds."""
+    unions = {}
+    for path in paths:
+        lake, _ = parse_name(path)
+        with rasterio.open(path) as src:
+            water = src.read(BAND_INDEX["SCL"]) == SCL_WATER
+        unions[lake] = water if lake not in unions else (unions[lake] | water)
+
+    masks = {}
+    structure = np.ones((3, 3), dtype="int8")
+    for lake, water in unions.items():
+        labels, count = ndimage.label(water, structure=structure)
+        sizes = np.bincount(labels.ravel())
+        sizes[0] = 0
+        masks[lake] = labels == sizes.argmax() if count else water
+    return masks
+
+
+def _pixel_table(path, max_per_image=MAX_PER_IMAGE, seed=RANDOM_SEED, lake_mask=None):
     """Extract one image into a DataFrame of valid water observations."""
     lake, date = parse_name(path)
     with rasterio.open(path) as src:
@@ -71,14 +92,19 @@ def _pixel_table(path, max_per_image=MAX_PER_IMAGE, seed=RANDOM_SEED):
 
     nodata = ((b03 == NODATA) | (b04 == NODATA) |
               (b05 == NODATA) | (b08 == NODATA))
-    water = (scl == SCL_WATER) & (~nodata)          # lake water, cloud/land out
+    water = (scl == SCL_WATER) & (~nodata)          # water, cloud/land out
+    if lake_mask is not None:
+        water &= lake_mask                           # exclude nearby ponds
     rows, cols = np.where(water)
     if rows.size == 0:
         return pd.DataFrame()
 
     # Reproducible per-image subsample.
     if rows.size > max_per_image:
-        rng = np.random.default_rng(seed + hash(path.stem) % 10_000)
+        # Python's built-in hash changes between interpreter processes. CRC32
+        # keeps the same sample on every machine and notebook execution.
+        image_seed = seed + zlib.crc32(path.stem.encode("utf-8")) % 10_000
+        rng = np.random.default_rng(image_seed)
         keep = rng.choice(rows.size, size=max_per_image, replace=False)
         rows, cols = rows[keep], cols[keep]
 
@@ -120,7 +146,9 @@ def _pixel_table(path, max_per_image=MAX_PER_IMAGE, seed=RANDOM_SEED):
 
 def build_dataset(data_dir=None, max_per_image=MAX_PER_IMAGE, seed=RANDOM_SEED):
     """Concatenate every image into one ML-ready DataFrame of water pixels."""
-    frames = [_pixel_table(p, max_per_image, seed) for p in list_images(data_dir)]
+    paths = list_images(data_dir)
+    masks = _lake_masks(paths)
+    frames = [_pixel_table(p, max_per_image, seed, masks[parse_name(p)[0]]) for p in paths]
     frames = [f for f in frames if not f.empty]
     df = pd.concat(frames, ignore_index=True)
     df["month"] = df["date"].dt.month.astype("int16")
